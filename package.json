@@ -12,6 +12,7 @@
   "type": "module",
   "files": [
     "src/**",
+    "schema.js",
     "sanity.json",
     "LICENSE",
     "package.json",
