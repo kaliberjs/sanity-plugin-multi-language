@@ -8,6 +8,13 @@ Document level translations.
 > yarn add @kaliber/sanity-plugin-multi-language
 ```
 
+## Schema-only usage
+
+A generator can import `addFields` from `@kaliber/sanity-plugin-multi-language/schema.js`
+and apply it to the same document definitions as Studio. This entry adds the stored
+language and translation ID fields without loading Studio or React. Keep the package
+root import in Studio for the language component and initial-value callbacks.
+
 ## Usage
 
 `sanity.config.js`
