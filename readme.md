@@ -13,11 +13,12 @@ Document level translations.
 `sanity.config.js`
 
 ```js
+import { structureTool } from 'sanity/structure'
 import { addFields as addMultiLanguageFields } from '@kaliber/sanity-plugin-multi-language'
 
 defineConfig({
   plugins: [
-    deskTool({
+    structureTool({
       defaultDocumentNode: (S, context) => {
         const getClient = context.getClient.bind(context)
 
