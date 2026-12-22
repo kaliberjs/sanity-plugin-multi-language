@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid'
-import { createLanguageFieldComponent } from './components/Language'
-import apiVersion from './apiVersion'
+import { createLanguageFieldComponent } from './components/Language.js'
+import apiVersion from './apiVersion.js'
 
 /** @param {import('./types').Config} config */
 export function addFields(config) {

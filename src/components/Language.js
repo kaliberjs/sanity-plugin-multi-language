@@ -1,6 +1,6 @@
 import { Flex, Card, Text } from '@sanity/ui'
-import { Flag } from './Flag'
-import { getCountryFromIcu } from '../machinery/getCountryFromIcu'
+import { Flag } from './Flag.js'
+import { getCountryFromIcu } from '../machinery/getCountryFromIcu.js'
 
 /** @param {import('../types').Config} config */
 export function createLanguageFieldComponent(config) {

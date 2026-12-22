@@ -8,15 +8,21 @@
     "multi-language"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kaliberjs/sanity-plugin-multi-language.git"
+  },
   "main": "src/sanityPluginMultiLanguage.js",
   "type": "module",
   "files": [
     "src/**",
-    "sanity.json",
     "LICENSE",
     "package.json",
     "readme.md"
   ],
+  "engines": {
+    "node": ">=22.12"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -24,16 +30,16 @@
     "postinstall": "[ -d ./scripts -a -f ./scripts/install-peer-dependencies-for-typescript.js ] && node ./scripts/install-peer-dependencies-for-typescript.js || true"
   },
   "peerDependencies": {
-    "@sanity/icons": "^5.0.0",
-    "@sanity/ui": "^4.0.0",
-    "react": "^19.0.0",
-    "sanity": "^6.0.0"
+    "react": "^19.2.2",
+    "sanity": "^6.27.0 || ^7.0.0"
   },
   "devDependencies": {},
   "dependencies": {
+    "@sanity/icons": "^5.4.1",
+    "@sanity/ui": "^4.4.16",
     "@tanstack/react-query": "^5.101.4",
     "country-flag-icons": "^1.6.20",
-    "groq": "^6.0.0",
+    "groq": "^7.0.0",
     "uuid": "^14.0.0"
   }
 }
