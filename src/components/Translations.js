@@ -15,6 +15,7 @@ import { Flag } from './Flag'
 import { getCountryFromIcu } from '../machinery/getCountryFromIcu'
 import { typeHasLanguage } from '../typeHasLanguage'
 import apiVersion from '../apiVersion'
+import { publishedId, translatedReference, withDrafts } from '../machinery/translationReferences'
 
 /** @typedef {{ references: any, cleanDuplicate: any, language: string }} UntranslatedReferenceInfo */
 
@@ -202,7 +203,7 @@ function useTranslations({ translationId, options }) {
 
   async function getTranslations({ reportError }) {
     try {
-      const translations = await client.fetch(
+      const translations = await withDrafts(client).fetch(
         groq`*[translationId == $translationId]`,
         { translationId }
       )
@@ -337,7 +338,7 @@ function MissingTranslationsDialog({ documents, onClose, onContinue }) {
 function Preview({ document }) {
   const schema = useSchema()
   const schemaType = React.useMemo(() => schema.get(document._type), [document._type])
-  const editState = useEditState(document._id.replace(/^drafts\./, ''), document._type)
+  const editState = useEditState(publishedId(document._id), document._type)
   const { published, draft } = editState ?? {}
 
   return (
@@ -482,13 +483,9 @@ async function createDuplicateTranslation({ client, original, language, schema }
 }
 
 async function findUntranslatedReferences(document, language, { client, schema }) {
-  // Because the referenceIds are _id's, read from their respective documents,
-  // it's possible that they are prefixed with 'drafts.' and do not have a
-  // published version (if they were created inline).
-  const referenceIds = getReferences(document).map(x => x._ref)
-    .flatMap(x => x.startsWith('drafts.') ? x : [x, 'drafts.' + x])
-
-  const references = await client.fetch(
+  const referenceIds = getReferences(document).map(x => publishedId(x._ref))
+  const drafts = withDrafts(client)
+  const references = await drafts.fetch(
     groq`*[_id in $ids] { title, translationId, _type, _id }`,
     { ids: referenceIds }
   )
@@ -498,7 +495,7 @@ async function findUntranslatedReferences(document, language, { client, schema }
       references
         .filter(x => typeHasLanguage({ schema, schemaType: x._type }))
         .map(async x => {
-          const count = await client.fetch(
+          const count = await drafts.fetch(
             groq`count(*[translationId == $translationId && language == $language])`,
             { translationId: x.translationId, language }
           )
@@ -542,9 +539,9 @@ async function cloneAndPointReferencesToTranslatedDocument(data, language, { cli
 }
 
 async function pointToTranslatedDocument(reference, language, { client, schema }) {
-  const referencedDoc = await client.fetch(
-    groq`*[_id == $ref || _id == 'drafts.' + $ref][0] { _type, translationId }`,
-    { ref: reference._ref }
+  const referencedDoc = await withDrafts(client).fetch(
+    groq`*[_id == $ref][0] { _type, translationId }`,
+    { ref: publishedId(reference._ref) }
   )
 
   if (!referencedDoc && reference._strengthenOnPublish)
@@ -553,27 +550,7 @@ async function pointToTranslatedDocument(reference, language, { client, schema }
   if (!typeHasLanguage({ schema, schemaType: referencedDoc._type }))
     return reference // This document is not translatable (e.g.: images)
 
-  const ids = await client.fetch(
-    groq`*[translationId == $translationId && language == $language]._id`,
-    { translationId: referencedDoc.translationId, language }
-  )
-
-  if (!ids.length) throw new Error('Cannot translate reference with id ' + reference._ref)
-
-  const isDraft = ids.every(id => id.startsWith('drafts.'))
-  const [firstId] = ids
-
-  return {
-    ...reference,
-    _ref: firstId.replace(/^drafts\./, ''),
-    // If the only translation is an unpublished draft we need to create a special reference
-    ...(isDraft && {
-      _weak: true,
-      _strengthenOnPublish: {
-        _type: referencedDoc._type
-      }
-    })
-  }
+  return translatedReference(reference, referencedDoc, language, client)
 }
 
 function isReference(x) { return Boolean(x) && typeof x === 'object' && x._ref }
@@ -598,7 +575,7 @@ function mapValues(o, f) {
 
 function removeExcludedReferences(data, exclude) {
   if (!data || typeof data !== 'object') return data
-  if (isReference(data) && exclude.map(_id => _id.replace(/^drafts\./, '')).includes(data._ref)) return
+  if (isReference(data) && exclude.includes(publishedId(data._ref))) return
 
   return Array.isArray(data)
     ? data.map(x => removeExcludedReferences(x, exclude)).filter(Boolean)
